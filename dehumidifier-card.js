@@ -1,23 +1,31 @@
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
-// Siluetă de turn (dezumidificator vertical), nu un dial generic - vezi capacul
-// cu mâner, panoul de afișaj și rezervorul de apă din partea de jos.
+// Siluetă de turn (dezumidificator vertical) mai apropiată de proporțiile
+// reale ale unui AlecoAir D14 (308 x 478mm, ~0.64 lățime/înălțime): mâner
+// decupat sus, panou cu afișaj, grilă de admisie cu lamele, roți jos și
+// sertar de rezervor cu apă vizibilă, nu doar o bară colorată.
 function towerSvg(readout, unit, active) {
-  return `<svg viewBox="0 0 200 240" class="appliance">
+  const slats = Array.from({ length: 6 }, (_, i) => 96 + i * 12)
+    .map((y) => `<rect x="52" y="${y}" width="96" height="5" rx="2.5" class="slat"></rect>`)
+    .join("");
+  return `<svg viewBox="0 0 200 260" class="appliance">
     <g class="swirl">
-      <path d="M60,30 q20,-10 20,10 q0,20 20,10"></path>
-      <path d="M120,30 q20,-10 20,10 q0,20 20,10"></path>
+      <path d="M62,24 q18,-10 18,8 q0,18 18,8"></path>
+      <path d="M120,24 q18,-10 18,8 q0,18 18,8"></path>
     </g>
-    <rect x="30" y="26" width="140" height="188" rx="26" class="body"></rect>
-    <rect x="82" y="14" width="36" height="16" rx="8" class="handle"></rect>
-    <rect x="50" y="50" width="100" height="48" rx="12" class="panel"></rect>
-    <text x="100" y="82" text-anchor="middle" class="readout">${readout}<tspan class="unit"> ${unit}</tspan></text>
-    <rect x="46" y="112" width="12" height="60" rx="4" class="vent"></rect>
-    <rect x="64" y="112" width="12" height="60" rx="4" class="vent"></rect>
-    <rect x="142" y="112" width="12" height="60" rx="4" class="vent"></rect>
-    <rect x="124" y="112" width="12" height="60" rx="4" class="vent"></rect>
-    <rect x="42" y="182" width="116" height="24" rx="8" class="tank"></rect>
-    <rect x="42" y="182" width="116" height="24" rx="8" class="tankwater"></rect>
+    <rect x="35" y="20" width="130" height="208" rx="20" class="body"></rect>
+    <rect x="78" y="7" width="44" height="15" rx="7.5" class="handlecut"></rect>
+    <rect x="53" y="32" width="94" height="42" rx="11" class="panel"></rect>
+    <text x="100" y="59" text-anchor="middle" class="readout">${readout}<tspan class="unit"> ${unit}</tspan></text>
+    <circle cx="63" cy="82" r="3.4" class="dot"></circle>
+    <circle cx="76" cy="82" r="3.4" class="dot"></circle>
+    <rect x="52" y="90" width="96" height="82" rx="10" class="grille"></rect>
+    ${slats}
+    <rect x="44" y="180" width="112" height="42" rx="10" class="tank"></rect>
+    <rect x="44" y="${180 + 42 - 42 * 0.4}" width="112" height="${42 * 0.4}" rx="6" class="tankwater"></rect>
+    <rect x="90" y="194" width="20" height="6" rx="3" class="tankhandle"></rect>
+    <circle cx="58" cy="234" r="8" class="wheel"></circle>
+    <circle cx="142" cy="234" r="8" class="wheel"></circle>
   </svg>`;
 }
 
@@ -81,8 +89,6 @@ class DehumidifierCard extends HTMLElement {
     const ACCENT = this.config.accent;
     const label = STATE_LABEL[s.state] || s.state;
     const readout = Number.isFinite(current) ? Math.round(current) : "--";
-    const tankPct = 35; // decorativ - nu exista senzor de nivel rezervor
-
     const fan = this.fanState();
     const fanPct = fan ? Number(fan.attributes.percentage) : null;
 
@@ -90,15 +96,19 @@ class DehumidifierCard extends HTMLElement {
       :host{display:block;height:100%}ha-card{height:100%;box-sizing:border-box;overflow:hidden;position:relative;padding:20px;border-radius:26px;background:linear-gradient(160deg,var(--ha-card-background,var(--card-background-color)) 30%,color-mix(in srgb,${ACCENT} 12%,var(--ha-card-background,var(--card-background-color))));transition:background .5s ease}
       ha-card:before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;right:-110px;top:-130px;background:${ACCENT};filter:blur(58px);opacity:${active ? ".22" : ".08"};animation:${active ? "breathe 2.4s ease-in-out infinite" : "none"}}@keyframes breathe{50%{transform:scale(1.22);opacity:.32}}
       .head,.title,.status,.trim,.facts,.selects,.switches{display:flex;align-items:center}.head{position:relative;justify-content:space-between}.title{gap:11px}.title ha-icon{--mdc-icon-size:30px;color:${ACCENT}}.title strong{display:block;font-size:18px}.title small{opacity:.62}.status{gap:7px;padding:7px 12px;border-radius:99px;font-weight:700;background:color-mix(in srgb,${ACCENT} 15%,transparent);color:${ACCENT}}.status i{width:9px;height:9px;border-radius:50%;background:currentColor;animation:${active ? "pulse 1.5s infinite" : "none"}}@keyframes pulse{70%{box-shadow:0 0 0 10px transparent}0%{box-shadow:0 0 0 0 currentColor}}
-      .appliance-wrap{margin:8px auto 4px;max-width:150px}.appliance{width:100%;height:auto;display:block;overflow:visible}
-      .appliance .body{fill:color-mix(in srgb,var(--card-background-color) 80%,var(--primary-text-color) 20%);stroke:color-mix(in srgb,var(--secondary-text-color) 26%,transparent);stroke-width:2}
-      .appliance .handle{fill:color-mix(in srgb,var(--secondary-text-color) 45%,transparent)}
-      .appliance .vent{fill:color-mix(in srgb,var(--secondary-text-color) 30%,transparent)}
+      .appliance-wrap{margin:8px auto 4px;max-width:130px}.appliance{width:100%;height:auto;display:block;overflow:visible}
+      .appliance .body{fill:color-mix(in srgb,var(--card-background-color) 92%,white 8%);stroke:color-mix(in srgb,var(--secondary-text-color) 24%,transparent);stroke-width:2}
+      .appliance .handlecut{fill:color-mix(in srgb,var(--secondary-text-color) 20%,transparent);stroke:color-mix(in srgb,var(--secondary-text-color) 30%,transparent);stroke-width:1.5}
       .appliance .panel{fill:#17181c}
-      .appliance .readout{font:700 26px/1 ui-monospace,'DejaVu Sans Mono',monospace;fill:${ACCENT};filter:drop-shadow(0 0 5px color-mix(in srgb,${ACCENT} 65%,transparent))}
-      .appliance .readout .unit{font-size:13px;fill:color-mix(in srgb,${ACCENT} 65%,white 15%)}
-      .appliance .tank{fill:color-mix(in srgb,var(--secondary-text-color) 14%,transparent)}
-      .appliance .tankwater{fill:${ACCENT};opacity:.55;transform:scaleX(${tankPct / 100});transform-origin:left center}
+      .appliance .dot{fill:color-mix(in srgb,var(--secondary-text-color) 55%,transparent)}
+      .appliance .grille{fill:color-mix(in srgb,var(--secondary-text-color) 8%,transparent);stroke:color-mix(in srgb,var(--secondary-text-color) 20%,transparent);stroke-width:1.5}
+      .appliance .slat{fill:color-mix(in srgb,var(--secondary-text-color) 32%,transparent)}
+      .appliance .tank{fill:color-mix(in srgb,var(--card-background-color) 88%,var(--secondary-text-color) 12%);stroke:color-mix(in srgb,var(--secondary-text-color) 26%,transparent);stroke-width:1.5}
+      .appliance .tankwater{fill:${ACCENT};opacity:.5}
+      .appliance .tankhandle{fill:color-mix(in srgb,var(--secondary-text-color) 35%,transparent)}
+      .appliance .wheel{fill:color-mix(in srgb,var(--secondary-text-color) 45%,transparent)}
+      .appliance .readout{font:700 22px/1 ui-monospace,'DejaVu Sans Mono',monospace;fill:${ACCENT};filter:drop-shadow(0 0 5px color-mix(in srgb,${ACCENT} 65%,transparent))}
+      .appliance .readout .unit{font-size:12px;fill:color-mix(in srgb,${ACCENT} 65%,white 15%)}
       .appliance .swirl path{fill:none;stroke:${ACCENT};stroke-width:3;stroke-linecap:round;opacity:${active ? ".55" : "0"};transition:opacity .4s;animation:${active ? "drift 2.2s ease-in-out infinite" : "none"}}
       @keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
       .trim{justify-content:center;gap:14px;margin:6px 0 10px}.trim .ctl{border:0;width:38px;height:38px;border-radius:50%;background:var(--card-background-color);color:var(--primary-text-color);font-size:19px;cursor:pointer;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.14),0 0 0 1px color-mix(in srgb,var(--secondary-text-color) 14%,transparent) inset}.trim .ctl:active{transform:scale(.9)}.trim .trimlabel{font-size:12px;opacity:.7;min-width:110px;text-align:center}
